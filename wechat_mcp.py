@@ -11,6 +11,9 @@ from pyweixin.WeChatTools import Navigator as Nav, Tools
 from pyweixin.WinSettings import SystemSettings
 from pyweixin.Uielements import Edits, Lists
 
+# Create instance of Lists class
+_lists = Lists()
+
 mcp = FastMCP("WeChat MCP Server")
 
 
@@ -91,7 +94,7 @@ def _listen_single_chat(args):
             friend=friend, window_minimize=True, close_weixin=False
         )
 
-        chatList = dialog_window.child_window(**Lists.FriendChatList)
+        chatList = dialog_window.child_window(**_lists.FriendChatList)
         input_edit = dialog_window.child_window(**Edits.InputEdit)
         Tools.activate_chatList(chatList)
 
@@ -123,11 +126,29 @@ def _listen_single_chat(args):
         SystemSettings.close_listening_mode()
         dialog_window.close()
 
-        result_text = "\n".join(friend_messages) if friend_messages else "未收到新消息"
+        result_text = "\n".join(friend_messages) if friend_messages else ""
         return {friend: result_text}
     except Exception as e:
         return {friend: {"error": str(e)}}
 
+
+@mcp.tool()
+def listen_single_chat(friend: str, duration: str = "15s") -> dict:
+    """
+    监听单个好友或群聊的消息
+
+    Args:
+        friend: 好友或群聊的备注名称
+        duration: 监听持续时间，格式如 "30s", "1min", "1h"
+
+    Returns:
+        监听结果，包含该好友/群聊的消息内容
+    """
+    try:
+        result = _listen_single_chat((friend, duration))
+        return result
+    except Exception as e:
+        return {friend: {"error": str(e)}}
 
 @mcp.tool()
 def listen_chat(friends: list[str], duration: str = "30s") -> dict:
